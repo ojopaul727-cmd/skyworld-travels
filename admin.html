@@ -5,7 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SkyWorld Travels - Admin Dashboard</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -14,6 +16,7 @@
       padding: 25px;
       color: #172554;
     }
+
     .container {
       max-width: 1100px;
       margin: 30px auto;
@@ -22,8 +25,10 @@
       border-radius: 12px;
       box-shadow: 0 4px 18px #0001;
     }
+
     h1 { color: #123b75; }
-    input, button {
+
+    input, button, select {
       padding: 12px;
       margin: 7px 0;
       width: 100%;
@@ -31,6 +36,7 @@
       border-radius: 6px;
       border: 1px solid #cbd5e1;
     }
+
     button {
       background: #123b75;
       color: white;
@@ -38,93 +44,145 @@
       border: 0;
       font-weight: bold;
     }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .hidden { display: none; }
-    #message { margin: 15px 0; }
+
+    #message {
+      margin: 15px 0;
+      overflow-wrap: anywhere;
+    }
+
     .table-wrap { overflow-x: auto; }
+
     table {
       border-collapse: collapse;
       width: 100%;
       min-width: 850px;
       margin-top: 20px;
     }
+
     th, td {
       padding: 12px;
       border-bottom: 1px solid #e2e8f0;
       text-align: left;
     }
+
     th { background: #eaf1fb; }
   </style>
 </head>
+
 <body>
-  <div class="container">
-    <h1>SkyWorld Travels</h1>
-    <h2>Administrator Dashboard</h2>
 
-    <div id="login">
-      <h3>Admin Login</h3>
-      <input id="email" type="email" placeholder="Administrator email">
-      <input id="password" type="password" placeholder="Password">
-<button type="button" id="loginButton">Sign In</button>  
-</div>
-    <div id="dashboard" class="hidden">
-      <p>You are signed in as an administrator.</p>
-      <button id="refreshButton">Refresh Bookings</button>
-      <button id="logoutButton">Sign Out</button>
-      <p id="bookingCount"></p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Customer</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>From</th>
-              <th>To</th>
-              <th>Departure</th>
-              <th>Return</th>
-              <th>Passengers</th>
-              <th>Class</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="bookings"></tbody>
-        </table>
-      </div>
-    </div>
+<div class="container">
 
-    <p id="message"></p>
+  <h1>SkyWorld Travels</h1>
+  <h2>Administrator Dashboard</h2>
+
+  <div id="login">
+    <h3>Admin Login</h3>
+
+    <input
+      id="email"
+      type="email"
+      placeholder="Administrator email"
+      required
+    >
+
+    <input
+      id="password"
+      type="password"
+      placeholder="Password"
+      required
+    >
+
+    <button type="button" id="loginButton">
+      Sign In
+    </button>
   </div>
 
-  <script>
-    const SUPABASE_URL = "https://ipavzztxeqhgrkvlldjm.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_hRRaeCkPdyhWiP85Rdi4Kg_tkZ2gQJ2";
+  <div id="dashboard" class="hidden">
 
-    const db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+    <p>You are signed in as an administrator.</p>
 
-    const message = document.getElementById("message");
+    <button type="button" id="refreshButton">
+      Refresh Bookings
+    </button>
 
-document.addEventListener("DOMContentLoaded", function () {
-    const loginButton = document.getElementById("loginButton");
+    <button type="button" id="logoutButton">
+      Sign Out
+    </button>
 
-    if (loginButton) {
-        loginButton.addEventListener("click", login);
+    <p id="bookingCount"></p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Customer</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Departure</th>
+            <th>Return</th>
+            <th>Passengers</th>
+            <th>Class</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="bookings"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <p id="message" role="status"></p>
+
+</div>
+
+<script>
+  // SUPABASE CONNECTION
+
+  const SUPABASE_URL =
+    "https://ipavzztxeqhgrkvlldjm.supabase.co";
+
+  const SUPABASE_KEY =
+    "sb_publishable_hRRaeCkPdyhWiP85Rdi4Kg_tkZ2gQJ2";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const message = document.getElementById("message");
+
+  // ADMIN LOGIN
+
+  async function login() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const button = document.getElementById("loginButton");
+
+    if (!email || !password) {
+      message.textContent = "Please enter your email and password.";
+      return;
     }
-});    document.getElementById("logoutButton").addEventListener("click", logout);
-    document.getElementById("refreshButton").addEventListener("click", loadBookings);
 
-    async function login() {
-      message.textContent = "Signing in...";
+    button.disabled = true;
+    button.textContent = "Signing in...";
+    message.textContent = "";
 
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-
+    try {
       const { error } = await db.auth.signInWithPassword({
-        email,
-        password
+        email: email,
+        password: password
       });
 
       if (error) {
@@ -133,13 +191,26 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       await checkAdmin();
+
+    } catch (error) {
+      message.textContent = "Error: " + error.message;
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Sign In";
     }
+  }
 
-    async function checkAdmin() {
-      const { data: { user } } = await db.auth.getUser();
+  // CHECK ADMINISTRATOR ACCESS
 
-      if (!user) {
+  async function checkAdmin() {
+    try {
+      const { data: { user }, error: userError } =
+        await db.auth.getUser();
+
+      if (userError || !user) {
         showLogin();
+        message.textContent = "Please sign in again.";
         return;
       }
 
@@ -149,8 +220,18 @@ document.addEventListener("DOMContentLoaded", function () {
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (error || !data) {
-        message.textContent = "Access denied. This account is not an approved administrator.";
+      if (error) {
+        message.textContent =
+          "Administrator verification failed: " + error.message;
+        await db.auth.signOut();
+        showLogin();
+        return;
+      }
+
+      if (!data) {
+        message.textContent =
+          "Access denied. This account is not an approved administrator.";
+
         await db.auth.signOut();
         showLogin();
         return;
@@ -158,20 +239,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
       document.getElementById("login").classList.add("hidden");
       document.getElementById("dashboard").classList.remove("hidden");
+
       message.textContent = "";
+
       await loadBookings();
+
+    } catch (error) {
+      message.textContent = "Error: " + error.message;
     }
+  }
 
-    async function loadBookings() {
-      message.textContent = "Loading booking requests...";
+  // LOAD FLIGHT BOOKINGS
 
+  async function loadBookings() {
+    message.textContent = "Loading booking requests...";
+
+    try {
       const { data, error } = await db
         .from("bookings")
         .select("*")
         .order("created_at", { ascending: false });
 
       if (error) {
-        message.textContent = "Could not load bookings: " + error.message;
+        message.textContent =
+          "Could not load bookings: " + error.message;
         return;
       }
 
@@ -179,87 +270,181 @@ document.addEventListener("DOMContentLoaded", function () {
         "Total booking requests: " + data.length;
 
       const tbody = document.getElementById("bookings");
+
       tbody.replaceChildren();
 
+      data.forEach(booking => {
 
-data.forEach(booking => {
-  const row = document.createElement("tr");
+        const row = document.createElement("tr");
 
-  [
-    booking.booking_reference,
-    booking.customer_name,
-    booking.customer_email,
-    booking.customer_phone,
-    booking.departure_city,
-    booking.destination_city,
-    booking.departure_date,
-    booking.return_date || "One way",
-    booking.passengers,
-    booking.cabin_class
-  ].forEach(value => {
-    const cell = document.createElement("td");
-    cell.textContent = value ?? "";
-    row.appendChild(cell);
-  });
+        const values = [
+          booking.booking_reference,
+          booking.customer_name,
+          booking.customer_email,
+          booking.customer_phone,
+          booking.departure_city,
+          booking.destination_city,
+          booking.departure_date,
+          booking.return_date || "One way",
+          booking.passengers,
+          booking.cabin_class
+        ];
 
-  const statusCell = document.createElement("td");
-  const statusSelect = document.createElement("select");
+        values.forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value ?? "";
+          row.appendChild(cell);
+        });
 
-  ["requested", "confirmed", "cancelled"].forEach(status => {
-    const option = document.createElement("option");
-    option.value = status;
-    option.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-    statusSelect.appendChild(option);
-  });
+        // BOOKING STATUS
 
-  statusSelect.value = booking.booking_status;
-  statusSelect.addEventListener("change", async () => {
-    statusSelect.disabled = true;
-    message.textContent = "Updating booking...";
+        const statusCell = document.createElement("td");
+        const statusSelect = document.createElement("select");
 
-    const { error } = await db
-      .from("bookings")
-      .update({ booking_status: statusSelect.value })
-      .eq("id", booking.id);
+        const statuses = [
+          "requested",
+          "confirmed",
+          "cancelled"
+        ];
 
-    statusSelect.disabled = false;
+        statuses.forEach(status => {
+          const option = document.createElement("option");
 
-    if (error) {
-      message.textContent = "Update failed: " + error.message;
-      statusSelect.value = booking.booking_status;
-      return;
-    }
+          option.value = status;
+          option.textContent =
+            status.charAt(0).toUpperCase() + status.slice(1);
 
-    booking.booking_status = statusSelect.value;
-    message.textContent = "Booking status updated successfully!";
-  });
+          statusSelect.appendChild(option);
+        });
 
-  statusCell.appendChild(statusSelect);
-  row.appendChild(statusCell);
-  tbody.appendChild(row);
-});
+        const originalStatus =
+          booking.booking_status || "requested";
 
+        statusSelect.value = originalStatus;
+
+        statusSelect.addEventListener("change", async () => {
+
+          const previousStatus = booking.booking_status;
+          statusSelect.disabled = true;
+
+          message.textContent = "Updating booking...";
+
+          try {
+            const { error } = await db
+              .from("bookings")
+              .update({
+                booking_status: statusSelect.value
+              })
+              .eq("id", booking.id);
+
+            if (error) {
+              message.textContent =
+                "Update failed: " + error.message;
+
+              statusSelect.value =
+                previousStatus || "requested";
+
+              return;
+            }
+
+            booking.booking_status = statusSelect.value;
+
+            message.textContent =
+              "Booking status updated successfully!";
+
+          } catch (error) {
+            message.textContent =
+              "Error: " + error.message;
+
+          } finally {
+            statusSelect.disabled = false;
+          }
+
+        });
+
+        statusCell.appendChild(statusSelect);
+        row.appendChild(statusCell);
+
+        // ADD THE COMPLETE ROW
 
         tbody.appendChild(row);
+
       });
 
-      message.textContent = "";
-    }
+      if (data.length === 0) {
+        message.textContent = "No flight bookings found.";
+      } else {
+        message.textContent = "";
+      }
 
-    async function logout() {
-      await db.auth.signOut();
+    } catch (error) {
+      message.textContent =
+        "Error loading bookings: " + error.message;
+    }
+  }
+
+  // ADMIN LOGOUT
+
+  async function logout() {
+    message.textContent = "Signing out...";
+
+    try {
+      const { error } = await db.auth.signOut();
+
+      if (error) {
+        message.textContent = "Sign out failed: " + error.message;
+        return;
+      }
+
       showLogin();
       message.textContent = "You have signed out.";
-    }
 
-    function showLogin() {
-      document.getElementById("login").classList.remove("hidden");
-      document.getElementById("dashboard").classList.add("hidden");
+    } catch (error) {
+      message.textContent = "Error: " + error.message;
     }
+  }
 
-    db.auth.getSession().then(({ data }) => {
-      if (data.session) checkAdmin();
-    });
-  </script>
+  // SHOW LOGIN SCREEN
+
+  function showLogin() {
+    document.getElementById("login").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+  }
+
+  // CONNECT ALL BUTTONS
+
+  document.getElementById("loginButton")
+    .addEventListener("click", login);
+
+  document.getElementById("logoutButton")
+    .addEventListener("click", logout);
+
+  document.getElementById("refreshButton")
+    .addEventListener("click", loadBookings);
+
+  // CHECK EXISTING LOGIN SESSION
+
+  async function initialize() {
+    try {
+      const { data, error } = await db.auth.getSession();
+
+      if (error) {
+        message.textContent = "Session error: " + error.message;
+        return;
+      }
+
+      if (data.session) {
+        await checkAdmin();
+      }
+
+    } catch (error) {
+      message.textContent = "Connection error: " + error.message;
+    }
+  }
+
+  initialize();
+
+</script>
+
 </body>
 </html>
