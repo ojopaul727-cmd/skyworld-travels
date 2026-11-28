@@ -177,26 +177,64 @@
       const tbody = document.getElementById("bookings");
       tbody.replaceChildren();
 
-      data.forEach(booking => {
-        const row = document.createElement("tr");
 
-        [
-          booking.booking_reference,
-          booking.customer_name,
-          booking.customer_email,
-          booking.customer_phone,
-          booking.departure_city,
-          booking.destination_city,
-          booking.departure_date,
-          booking.return_date || "One way",
-          booking.passengers,
-          booking.cabin_class,
-          booking.booking_status
-        ].forEach(value => {
-          const cell = document.createElement("td");
-          cell.textContent = value ?? "";
-          row.appendChild(cell);
-        });
+data.forEach(booking => {
+  const row = document.createElement("tr");
+
+  [
+    booking.booking_reference,
+    booking.customer_name,
+    booking.customer_email,
+    booking.customer_phone,
+    booking.departure_city,
+    booking.destination_city,
+    booking.departure_date,
+    booking.return_date || "One way",
+    booking.passengers,
+    booking.cabin_class
+  ].forEach(value => {
+    const cell = document.createElement("td");
+    cell.textContent = value ?? "";
+    row.appendChild(cell);
+  });
+
+  const statusCell = document.createElement("td");
+  const statusSelect = document.createElement("select");
+
+  ["requested", "confirmed", "cancelled"].forEach(status => {
+    const option = document.createElement("option");
+    option.value = status;
+    option.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+    statusSelect.appendChild(option);
+  });
+
+  statusSelect.value = booking.booking_status;
+  statusSelect.addEventListener("change", async () => {
+    statusSelect.disabled = true;
+    message.textContent = "Updating booking...";
+
+    const { error } = await db
+      .from("bookings")
+      .update({ booking_status: statusSelect.value })
+      .eq("id", booking.id);
+
+    statusSelect.disabled = false;
+
+    if (error) {
+      message.textContent = "Update failed: " + error.message;
+      statusSelect.value = booking.booking_status;
+      return;
+    }
+
+    booking.booking_status = statusSelect.value;
+    message.textContent = "Booking status updated successfully!";
+  });
+
+  statusCell.appendChild(statusSelect);
+  row.appendChild(statusCell);
+  tbody.appendChild(row);
+});
+
 
         tbody.appendChild(row);
       });
