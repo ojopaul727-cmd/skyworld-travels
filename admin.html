@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyWorld Travels - Admin Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 25px;
+      color: #172554;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px #0001;
+    }
+    h1 { color: #123b75; }
+    input, button {
+      padding: 12px;
+      margin: 7px 0;
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+    }
+    button {
+      background: #123b75;
+      color: white;
+      cursor: pointer;
+      border: 0;
+      font-weight: bold;
+    }
+    .hidden { display: none; }
+    #message { margin: 15px 0; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 850px;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #eaf1fb; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SkyWorld Travels</h1>
+    <h2>Administrator Dashboard</h2>
+
+    <div id="login">
+      <h3>Admin Login</h3>
+      <input id="email" type="email" placeholder="Administrator email">
+      <input id="password" type="password" placeholder="Password">
+      <button id="loginButton">Sign In</button>
+    </div>
+
+    <div id="dashboard" class="hidden">
+      <p>You are signed in as an administrator.</p>
+      <button id="refreshButton">Refresh Bookings</button>
+      <button id="logoutButton">Sign Out</button>
+      <p id="bookingCount"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Customer</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Departure</th>
+              <th>Return</th>
+              <th>Passengers</th>
+              <th>Class</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="bookings"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p id="message"></p>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://ipavzztxeqhgrkvlldjm.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_hRRaeCkPdyhWiP85Rdi4Kg_tkZ2gQJ2";
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const message = document.getElementById("message");
+
+    document.getElementById("loginButton").addEventListener("click", login);
+    document.getElementById("logoutButton").addEventListener("click", logout);
+    document.getElementById("refreshButton").addEventListener("click", loadBookings);
+
+    async function login() {
+      message.textContent = "Signing in...";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      const { error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        message.textContent = "Login failed: " + error.message;
+        return;
+      }
+
+      await checkAdmin();
+    }
+
+    async function checkAdmin() {
+      const { data: { user } } = await db.auth.getUser();
+
+      if (!user) {
+        showLogin();
+        return;
+      }
+
+      const { data, error } = await db
+        .from("admin_users")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (error || !data) {
+        message.textContent = "Access denied. This account is not an approved administrator.";
+        await db.auth.signOut();
+        showLogin();
+        return;
+      }
+
+      document.getElementById("login").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("hidden");
+      message.textContent = "";
+      await loadBookings();
+    }
+
+    async function loadBookings() {
+      message.textContent = "Loading booking requests...";
+
+      const { data, error } = await db
+        .from("bookings")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        message.textContent = "Could not load bookings: " + error.message;
+        return;
+      }
+
+      document.getElementById("bookingCount").textContent =
+        "Total booking requests: " + data.length;
+
+      const tbody = document.getElementById("bookings");
+      tbody.replaceChildren();
+
+      data.forEach(booking => {
+        const row = document.createElement("tr");
+
+        [
+          booking.booking_reference,
+          booking.customer_name,
+          booking.customer_email,
+          booking.customer_phone,
+          booking.departure_city,
+          booking.destination_city,
+          booking.departure_date,
+          booking.return_date || "One way",
+          booking.passengers,
+          booking.cabin_class,
+          booking.booking_status
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value ?? "";
+          row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+      });
+
+      message.textContent = "";
+    }
+
+    async function logout() {
+      await db.auth.signOut();
+      showLogin();
+      message.textContent = "You have signed out.";
+    }
+
+    function showLogin() {
+      document.getElementById("login").classList.remove("hidden");
+      document.getElementById("dashboard").classList.add("hidden");
+    }
+
+    db.auth.getSession().then(({ data }) => {
+      if (data.session) checkAdmin();
+    });
+  </script>
+</body>
+</html>
