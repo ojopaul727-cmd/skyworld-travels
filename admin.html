@@ -64,9 +64,8 @@
       <h3>Admin Login</h3>
       <input id="email" type="email" placeholder="Administrator email">
       <input id="password" type="password" placeholder="Password">
-      <button id="loginButton">Sign In</button>
-    </div>
-
+<button type="button" id="loginButton">Sign In</button>  
+</div>
     <div id="dashboard" class="hidden">
       <p>You are signed in as an administrator.</p>
       <button id="refreshButton">Refresh Bookings</button>
@@ -108,8 +107,13 @@
 
     const message = document.getElementById("message");
 
-    document.getElementById("loginButton").addEventListener("click", login);
-    document.getElementById("logoutButton").addEventListener("click", logout);
+document.addEventListener("DOMContentLoaded", function () {
+    const loginButton = document.getElementById("loginButton");
+
+    if (loginButton) {
+        loginButton.addEventListener("click", login);
+    }
+});    document.getElementById("logoutButton").addEventListener("click", logout);
     document.getElementById("refreshButton").addEventListener("click", loadBookings);
 
     async function login() {
